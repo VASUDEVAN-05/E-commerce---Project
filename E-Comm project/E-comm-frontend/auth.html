@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>neoshop • Auth</title>
+  <link rel="stylesheet" href="css/style.css"/>
+</head>
+<body>
+  <div id="app-header"></div>
+  <main class="container small">
+    <h2>Welcome to Neoshop</h2>
+    <div class="card">
+      <div class="tabs">
+        <button class="tab active" data-tab="login">Login</button>
+        <button class="tab" data-tab="register">Register</button>
+      </div>
+
+      <!-- Login -->
+      <div class="tabpanel active" id="tab-login">
+        <div class="kv"><label>Email</label><input id="loginEmail" type="email"/></div>
+        <div class="kv"><label>Password</label><input id="loginPass" type="password"/></div>
+        <button id="loginBtn" class="btn">Login</button>
+        <div id="loginMsg" class="small muted" style="margin-top:8px"></div>
+      </div>
+
+      <!-- Register -->
+      <div class="tabpanel" id="tab-register">
+        <div class="kv"><label>Name</label><input id="regName"/></div>
+        <div class="kv"><label>Email</label><input id="regEmail" type="email"/></div>
+        <div class="kv"><label>Password</label><input id="regPass" type="password"/></div>
+        <button id="registerBtn" class="btn">Register</button>
+        <div id="regMsg" class="small muted" style="margin-top:8px"></div>
+      </div>
+    </div>
+  </main>
+  <div id="app-footer"></div>
+
+  <script type="module">
+    import { mountHeader, mountFooter } from './js/layout.js';
+    import { apiGet, apiSend } from './js/api.js';
+
+    // ---- Tab switching ----
+    function switchTab(tab){
+      document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+      document.querySelectorAll('.tabpanel').forEach(p=>p.classList.remove('active'));
+      document.querySelector('.tab[data-tab="'+tab+'"]').classList.add('active');
+      document.getElementById('tab-'+tab).classList.add('active');
+    }
+    document.querySelectorAll('.tab').forEach(t=>{
+      t.addEventListener('click',()=>switchTab(t.dataset.tab));
+    });
+
+    // ---- Login ----
+    async function login(){
+      const email = document.getElementById('loginEmail').value.trim();
+      const pass  = document.getElementById('loginPass').value.trim();
+      const msg   = document.getElementById('loginMsg');
+      if(!email || !pass){ msg.textContent='Fill all fields'; return; }
+
+      msg.textContent = 'Checking…';
+      try {
+        // ✅ Use your correct endpoint
+        const users = await apiGet('/api/user/allUsers');
+
+        const user = users.find(u =>
+          (u.userEmail?.toLowerCase() === email.toLowerCase()) &&
+          (u.userPhone === pass)   // password stored in userPhone
+        );
+
+        if (user) {
+          const id = user.id || user.userId;
+          if (!id) { msg.textContent = 'User found but no id returned.'; return; }
+          localStorage.setItem('userId', String(id));
+          msg.textContent = '✅ Logged in! Redirecting…';
+          setTimeout(()=>location.href='index.html', 700);
+        } else {
+          msg.textContent = '❌ Invalid email or password';
+        }
+      } catch (err) {
+        msg.textContent = '❌ ' + (err?.message || 'Network error while logging in');
+      }
+    }
+
+    // ---- Register ----
+    async function register(){
+      const name=document.getElementById('regName').value.trim();
+      const email=document.getElementById('regEmail').value.trim();
+      const pass=document.getElementById('regPass').value.trim();
+      const msg = document.getElementById('regMsg');
+      if(!name||!email||!pass){ msg.textContent='Fill all fields'; return; }
+
+      try{
+        const res = await apiSend('POST','/api/user/newUser',{
+          username: name,
+          userEmail: email,
+          userPhone: pass   // password stored in userPhone column
+        });
+        const id = res?.id || res?.userId;
+        if(id){
+          localStorage.setItem('userId', String(id));
+          msg.textContent='✅ Registered! Redirecting…';
+          setTimeout(()=>location.href='index.html',700);
+        } else {
+          msg.textContent='Registered, but no ID returned.';
+        }
+      } catch(err){
+        msg.textContent = '❌ ' + (err?.message || 'Network error while registering');
+      }
+    }
+
+    document.getElementById('loginBtn').addEventListener('click', login);
+    document.getElementById('registerBtn').addEventListener('click', register);
+
+    mountHeader('auth');
+    mountFooter();
+  </script>
+</body>
+</html>

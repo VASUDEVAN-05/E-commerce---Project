@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>neoshop • Register</title>
+  <link rel="stylesheet" href="css/style.css"/>
+</head>
+<body>
+  <div id="app-header"></div>
+  <main class="container">
+    <h2>Register User</h2>
+    <div class="card body" style="max-width:480px">
+      <div class="kv"><label>Name</label><input id="name" placeholder="John Doe"/></div>
+      <div class="kv"><label>Email</label><input id="email" type="email" placeholder="user@example.com"/></div>
+      <div class="kv"><label>Password</label><input id="pass" type="password" placeholder="••••••"/></div>
+      <button id="regBtn" class="btn" style="margin-top:12px">Register</button>
+      <div id="msg" class="small" style="margin-top:8px"></div>
+    </div>
+  </main>
+  <div id="app-footer"></div>
+
+  <script type="module">
+    import { mountHeader, mountFooter } from './js/layout.js';
+    import { apiSend } from './js/api.js';
+
+    async function register(){
+      const name=document.getElementById('name').value.trim();
+      const email=document.getElementById('email').value.trim();
+      const pass=document.getElementById('pass').value.trim();
+      if(!name||!email||!pass){ 
+        document.getElementById('msg').textContent='Fill all fields';
+        return;
+      }
+      try{
+        // Try common endpoints
+        let res;
+        try{ res=await apiSend('POST','/api/user/register',{name,email,password:pass}); }
+        catch{ try{ res=await apiSend('POST','/api/users/register',{name,email,password:pass}); }
+        catch{ res=await apiSend('POST','/api/auth/register',{name,email,password:pass}); } }
+
+        const id=res?.id||res?.userId||res?.uid;
+        if(id){
+          localStorage.setItem('userId',id);
+          document.getElementById('msg').textContent='✅ Registered! Redirecting…';
+          setTimeout(()=>location.href='admin.html',1000);
+        }else{
+          document.getElementById('msg').textContent='Registered, but no ID returned.';
+        }
+      }catch(err){
+        document.getElementById('msg').textContent='❌ Failed: '+err.message;
+      }
+    }
+
+    document.getElementById('regBtn').addEventListener('click',register);
+    mountHeader('register'); 
+    mountFooter();
+  </script>
+</body>
+</html>
